@@ -20,13 +20,10 @@
 #include "../common.h"
 #include "depacker.h"
 
-/* #define val(p) ((p)[0]<<16 | (p)[1] << 8 | (p)[2]) */
-
-
 #define PP_READ_BITS(nbits, var) do {                          \
   bit_cnt = (nbits);                                           \
   while (bits_left < bit_cnt) {                                \
-    if (buf_src < src) return 0; /* out of source bits */      \
+    if (buf_src <= src) return 0; /* out of source bits */     \
     bit_buffer |= (*--buf_src << bits_left);                   \
     bits_left += 8;                                            \
   }                                                            \
@@ -44,18 +41,24 @@
   written++;                                                   \
 } while (0)
 
-static int ppDecrunch(uint8 *src, uint8 *dest, uint8 *offset_lens,
-               uint32 src_len, uint32 dest_len, uint8 skip_bits)
+static int ppDecrunch(const uint8 *src, uint8 *dest,
+                      const uint8 *offset_lens,
+                      uint32 src_len, uint32 dest_len,
+                      uint8 skip_bits)
 {
-  uint8 *buf_src, *out, *dest_end, bits_left = 0, bit_cnt;
-  uint32 bit_buffer = 0, x, todo, offbits, offset, written=0;
+  uint32 bit_buffer, x, todo, offbits, offset, written;
+  const uint8 *buf_src;
+  uint8 *out, *dest_end, bits_left, bit_cnt;
 
-  if (src == NULL || dest == NULL || offset_lens == NULL) return 0;
   if (skip_bits > 32) return 0;
 
   /* set up input and output pointers */
   buf_src = src + src_len;
   out = dest_end = dest + dest_len;
+
+  written = 0;
+  bit_buffer = 0;
+  bits_left = 0;
 
   /* skip the first few bits */
   PP_READ_BITS(skip_bits, x);
